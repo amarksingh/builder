@@ -482,6 +482,30 @@ const appModule = require('./bootstrap/app');
             expect(fs.existsSync(path.join(tempDir, 'build', 'console', 'stubs', 'model.stub'))).toBe(true);
         });
 
+        test('copyAssets excludes specific file or subdirectory when assets.include uses **', () => {
+            fs.mkdirSync(path.join(tempDir, 'src', 'views', 'template', 'dummy', 'nested'), { recursive: true });
+            fs.writeFileSync(path.join(tempDir, 'src', 'views', 'template', 'keep.html'), 'keep');
+            fs.writeFileSync(path.join(tempDir, 'src', 'views', 'template', 'dummy-file'), 'skip-file');
+            fs.writeFileSync(path.join(tempDir, 'src', 'views', 'template', 'dummy', 'skip.html'), 'skip-dir');
+            fs.writeFileSync(path.join(tempDir, 'src', 'views', 'template', 'dummy', 'nested', 'deep.html'), 'skip-deep');
+
+            fs.writeFileSync(path.join(tempDir, 'tsconfig.json'), JSON.stringify({
+                compilerOptions: {
+                    outDir: './build',
+                    assets: {
+                        include: ['src/**/template/**/*'],
+                        exclude: ['src/**/template/**/dummy-file', 'src/**/template/dummy/**']
+                    }
+                }
+            }));
+
+            const copied = copyAssets(tempDir);
+            expect(copied).toContain('src/views/template/keep.html');
+            expect(copied).not.toContain('src/views/template/dummy-file');
+            expect(copied).not.toContain('src/views/template/dummy/skip.html');
+            expect(copied).not.toContain('src/views/template/dummy/nested/deep.html');
+        });
+
         test('preparePackage normalizes types and exports.types to .typed/', () => {
             fs.mkdirSync(path.join(tempDir, 'build'), { recursive: true });
             fs.writeFileSync(path.join(tempDir, 'package.json'), JSON.stringify({

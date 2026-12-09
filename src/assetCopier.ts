@@ -112,7 +112,14 @@ export function resolveMatchingAssets(
                     const cleanD = d.replace(/^\.\//, '').replace(/\/$/, '');
                     return entry.name === cleanD || relPath === cleanD || matchesPattern(relPath, d);
                 });
-                if (!isIgnored) {
+                const isExcludedDir = excludePatterns.some((pat: string) => {
+                    const cleanPat = pat.replace(/^\.\//, '').replace(/\/$/, '');
+                    if (pat.endsWith('/**')) {
+                        return matchesPattern(relPath, pat.slice(0, -3));
+                    }
+                    return matchesPattern(relPath, cleanPat);
+                });
+                if (!isIgnored && !isExcludedDir) {
                     walk(fullPath);
                 }
             } else {
@@ -170,8 +177,9 @@ export function copyAssets(
     if (fs.existsSync(tsconfigJsonPath)) {
         try {
             const tsconfig: TsConfig = JSON.parse(fs.readFileSync(tsconfigJsonPath, 'utf8'));
-            if (tsconfig.assets) {
-                assetConfig = tsconfig.assets;
+            const resolvedAssets = tsconfig.compilerOptions?.assets || tsconfig.assets;
+            if (resolvedAssets) {
+                assetConfig = resolvedAssets;
             }
             if (!resolvedDistDir && tsconfig.compilerOptions && tsconfig.compilerOptions.outDir) {
                 resolvedDistDir = path.resolve(rootDir, tsconfig.compilerOptions.outDir);

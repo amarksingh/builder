@@ -273,10 +273,10 @@ const appModule = require('./bootstrap/app');
             expect(pubPkg.scripts).toBeUndefined();
             expect(pubPkg.files).toBeUndefined();
             expect(pubPkg.main).toBe('index.js');
-            expect(pubPkg.types).toBe('index.d.ts');
+            expect(pubPkg.types).toBe('.typed/index.d.ts');
             expect(pubPkg.bin).toBe('cli.js');
             expect(pubPkg.exports['.']).toEqual({
-                types: './index.d.ts',
+                types: './.typed/index.d.ts',
                 default: './index.js'
             });
             expect(pubPkg.exports['./feature']).toBe('./feature.js');

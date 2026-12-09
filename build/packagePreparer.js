@@ -31,10 +31,17 @@ function preparePackage(pkgDir = process.cwd()) {
     const stripBuild = (str) => {
         return str.replace(/^(\.\/)?build\//, './').replace(/^(\.\/)?types\//, './.typed/');
     };
+    const normalizeTypesPath = (str) => {
+        let cleaned = str.replace(/^(\.\/)?(build|dist|types)\//, './');
+        if (!cleaned.startsWith('./.typed/') && !cleaned.startsWith('.typed/')) {
+            cleaned = './.typed/' + cleaned.replace(/^\.\//, '');
+        }
+        return cleaned.startsWith('./') ? cleaned : './' + cleaned;
+    };
     if (typeof pubPkg.main === 'string')
         pubPkg.main = stripBuild(pubPkg.main).replace(/^\.\//, '');
     if (typeof pubPkg.types === 'string')
-        pubPkg.types = stripBuild(pubPkg.types).replace(/^\.\//, '');
+        pubPkg.types = normalizeTypesPath(pubPkg.types).replace(/^\.\//, '');
     if (typeof pubPkg.bin === 'string') {
         pubPkg.bin = stripBuild(pubPkg.bin).replace(/^\.\//, '');
     }
@@ -48,14 +55,15 @@ function preparePackage(pkgDir = process.cwd()) {
         pubPkg.bin = newBin;
     }
     if (pubPkg.exports) {
-        const rewriteExports = (obj) => {
-            if (typeof obj === 'string')
-                return stripBuild(obj);
+        const rewriteExports = (obj, key) => {
+            if (typeof obj === 'string') {
+                return key === 'types' ? normalizeTypesPath(obj) : stripBuild(obj);
+            }
             if (Array.isArray(obj))
-                return obj.map(rewriteExports);
+                return obj.map((item) => rewriteExports(item, key));
             const res = {};
             for (const [k, v] of Object.entries(obj)) {
-                res[k] = rewriteExports(v);
+                res[k] = rewriteExports(v, k);
             }
             return res;
         };

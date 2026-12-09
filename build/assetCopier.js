@@ -103,7 +103,14 @@ function resolveMatchingAssets(rootDir, assetConfig = {}, ignoredDirs = []) {
                     const cleanD = d.replace(/^\.\//, '').replace(/\/$/, '');
                     return entry.name === cleanD || relPath === cleanD || matchesPattern(relPath, d);
                 });
-                if (!isIgnored) {
+                const isExcludedDir = excludePatterns.some((pat) => {
+                    const cleanPat = pat.replace(/^\.\//, '').replace(/\/$/, '');
+                    if (pat.endsWith('/**')) {
+                        return matchesPattern(relPath, pat.slice(0, -3));
+                    }
+                    return matchesPattern(relPath, cleanPat);
+                });
+                if (!isIgnored && !isExcludedDir) {
                     walk(fullPath);
                 }
             }
@@ -152,18 +159,19 @@ function copyAssets(rootDir = process.cwd(), distDir, configPath = 'tsconfig.jso
     const tsconfigJsonPath = node_path_1.default.resolve(rootDir, configPath);
     let assetConfig = {};
     let resolvedDistDir = distDir || '';
-    let ignoredDirs = [];
+    const ignoredSet = new Set(['node_modules', '.git']);
     if (node_fs_1.default.existsSync(tsconfigJsonPath)) {
         try {
             const tsconfig = JSON.parse(node_fs_1.default.readFileSync(tsconfigJsonPath, 'utf8'));
-            if (tsconfig.assets) {
-                assetConfig = tsconfig.assets;
+            const resolvedAssets = tsconfig.compilerOptions?.assets || tsconfig.assets;
+            if (resolvedAssets) {
+                assetConfig = resolvedAssets;
             }
             if (!resolvedDistDir && tsconfig.compilerOptions && tsconfig.compilerOptions.outDir) {
                 resolvedDistDir = node_path_1.default.resolve(rootDir, tsconfig.compilerOptions.outDir);
             }
-            if (Array.isArray(tsconfig.exclude)) {
-                ignoredDirs = [...tsconfig.exclude];
+            if (tsconfig.compilerOptions?.outDir) {
+                ignoredSet.add(node_path_1.default.basename(tsconfig.compilerOptions.outDir));
             }
         }
         catch (_) { }
@@ -171,10 +179,8 @@ function copyAssets(rootDir = process.cwd(), distDir, configPath = 'tsconfig.jso
     if (!resolvedDistDir) {
         throw new Error('Output directory (outDir) is not defined in tsconfig.json or options');
     }
-    const distBaseName = node_path_1.default.basename(resolvedDistDir);
-    if (!ignoredDirs.includes(distBaseName)) {
-        ignoredDirs.push(distBaseName);
-    }
+    ignoredSet.add(node_path_1.default.basename(resolvedDistDir));
+    const ignoredDirs = Array.from(ignoredSet);
     if (!node_fs_1.default.existsSync(resolvedDistDir)) {
         node_fs_1.default.mkdirSync(resolvedDistDir, { recursive: true });
     }

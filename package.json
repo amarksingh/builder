@@ -1,6 +1,6 @@
 {
     "name": "@ostro/builder",
-    "version": "2.0.0-alpha.4",
+    "version": "2.0.0-alpha.5",
     "description": "Unified TypeScript build tool and non-TS asset synchronizer for OstroJS ecosystem",
     "main": "index.js",
     "types": ".typed/index.d.ts",
@@ -47,8 +47,7 @@
     "homepage": "https://github.com/ostrojs/builder#readme",
     "devDependencies": {
         "@types/jest": "^30.0.0",
-        "@types/node": "^22.20.7",
-        "c8": "^10.1.3",
+        "@types/node": "^22.0.0",
         "jest": "^30.5.2",
         "ts-jest": "^29.4.15",
         "ts-node": "^10.9.2",

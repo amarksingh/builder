@@ -165,7 +165,7 @@ export function copyAssets(
     const tsconfigJsonPath: string = path.resolve(rootDir, configPath);
     let assetConfig: AssetConfig = {};
     let resolvedDistDir: string = distDir || '';
-    let ignoredDirs: string[] = [];
+    const ignoredDirs: string[] = ['node_modules', '.git'];
 
     if (fs.existsSync(tsconfigJsonPath)) {
         try {
@@ -176,8 +176,11 @@ export function copyAssets(
             if (!resolvedDistDir && tsconfig.compilerOptions && tsconfig.compilerOptions.outDir) {
                 resolvedDistDir = path.resolve(rootDir, tsconfig.compilerOptions.outDir);
             }
-            if (Array.isArray(tsconfig.exclude)) {
-                ignoredDirs = [...tsconfig.exclude];
+            if (tsconfig.compilerOptions?.outDir) {
+                const cfgDistBase = path.basename(tsconfig.compilerOptions.outDir);
+                if (!ignoredDirs.includes(cfgDistBase)) {
+                    ignoredDirs.push(cfgDistBase);
+                }
             }
         } catch (_) { }
     }

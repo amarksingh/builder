@@ -464,5 +464,47 @@ const appModule = require('./bootstrap/app');
         test('exported singleton builder instance is defined', () => {
             expect(builder).toBeInstanceOf(Builder);
         });
+
+        test('copyAssets copies assets in assets.include even when folder is in tsconfig.exclude', () => {
+            fs.mkdirSync(path.join(tempDir, 'src', 'console', 'stubs'), { recursive: true });
+            fs.writeFileSync(path.join(tempDir, 'src', 'console', 'stubs', 'model.stub'), 'stub');
+            fs.writeFileSync(path.join(tempDir, 'tsconfig.json'), JSON.stringify({
+                compilerOptions: { outDir: './build' },
+                exclude: ['node_modules', 'test', 'build', '**/stubs/**', '**/stub/**'],
+                assets: {
+                    include: ['src/**/stubs/**/*', 'src/**/*.stub'],
+                    exclude: []
+                }
+            }));
+
+            const copied = copyAssets(tempDir);
+            expect(copied).toContain('src/console/stubs/model.stub');
+            expect(fs.existsSync(path.join(tempDir, 'build', 'console', 'stubs', 'model.stub'))).toBe(true);
+        });
+
+        test('preparePackage normalizes types and exports.types to .typed/', () => {
+            fs.mkdirSync(path.join(tempDir, 'build'), { recursive: true });
+            fs.writeFileSync(path.join(tempDir, 'package.json'), JSON.stringify({
+                name: '@ostro/sample',
+                version: '1.0.0',
+                main: './build/index.js',
+                types: './dist/index.d.ts',
+                exports: {
+                    '.': {
+                        types: './build/index.d.ts',
+                        default: './build/index.js'
+                    },
+                    './*': {
+                        types: ['./types/*.d.ts', '.typed/*/index.d.ts'],
+                        default: './build/*.js'
+                    }
+                }
+            }));
+
+            const pubPkg = preparePackage(tempDir);
+            expect(pubPkg.types).toBe('.typed/index.d.ts');
+            expect(pubPkg.exports['.'].types).toBe('./.typed/index.d.ts');
+            expect(pubPkg.exports['./*'].types).toEqual(['./.typed/*.d.ts', './.typed/*/index.d.ts']);
+        });
     });
 });
